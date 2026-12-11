@@ -1,0 +1,11 @@
+{
+  "Site": {
+    "skip": "Przejdź do treści", "home": "Strona główna", "menu": "Menu główne", "openMenu": "Otwórz menu", "closeMenu": "Zamknij menu",
+    "language": "Zmień język", "social": "Media społecznościowe", "footer": "Stopka strony", "footerNav": "Menu w stopce",
+    "carousel": "Karuzela", "slide": "Slajd", "slideNumber": "{current} z {total}", "pause": "Wstrzymaj animację", "play": "Wznów animację", "partners": "Logotypy partnerów",
+    "email": "E-mail", "phone": "Telefon", "address": "Siedziba", "privacy": "Polityka prywatności", "close": "Zamknij okno",
+    "optional": "(opcjonalnie)", "or": "lub", "send": "Wyślij wiadomość", "sending": "Wysyłanie…", "success": "Dziękujemy. Otrzymaliśmy Twoje zgłoszenie.",
+    "invalid": "Sprawdź dane i potwierdź zgodę przed wysłaniem.", "rate": "Zbyt wiele prób. Spróbuj ponownie później.", "failed": "Nie udało się wysłać zgłoszenia. Spróbuj ponownie później.",
+    "unavailable": "Formularz jest obecnie niedostępny.", "preview": "Podgląd wersji roboczej", "exitPreview": "Zakończ podgląd", "website": "Wróć do strony"
+  }
+}
