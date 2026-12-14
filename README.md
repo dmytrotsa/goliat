@@ -39,9 +39,17 @@ Use the Supabase Storage settings below to test real media uploads locally. For 
 
 In **Ustawienia → Formularze kontaktowe**, add the company-approved privacy policy, its version identifier, translations as available, and the consent text. Set a recipient under **Odbiorca i przechowywanie** or through `CONTACT_RECIPIENT`. Enable each form and publish. Both forms require the published policy and consent. The interface falls back to the contact anchors and shared company details until the corresponding form is enabled.
 
-A successful response means PostgreSQL stored the enquiry. SMTP sends a notification with a private admin link. Delivery errors leave the record waiting for retry. The main and quick forms share server validation, a honeypot, a request-size limit and a PostgreSQL-backed rate limiter. Configure `CONTACT_IP_HEADER` only if a trusted edge overwrites that header. Vercel has a built-in value. An unconfigured edge uses a shared fallback bucket alongside the per-contact limit. The site stores keyed rate-limit hashes briefly and omits client IP addresses from the submission itself.
+A successful response means PostgreSQL stored the enquiry. SMTP sends a notification with a private admin link and uses the visitor’s address as `Reply-To` when supplied. Delivery errors leave the record waiting for retry. The main and quick forms share server validation, a honeypot, a request-size limit and a PostgreSQL-backed rate limiter. Configure `CONTACT_IP_HEADER` only if a trusted edge overwrites that header. Vercel has a built-in value. An unconfigured edge uses a shared fallback bucket alongside the per-contact limit. The site stores keyed rate-limit hashes briefly and omits client IP addresses from the submission itself.
 
 Set the retention period under **Odbiorca i przechowywanie**. An administrator can also delete individual submissions directly. Run maintenance hourly with `npm run contacts:maintain` or send a scheduled GET request to `/api/contact-maintenance` with an `Authorization: Bearer …` header and the configured `CRON_SECRET`. Maintenance deletes expired submissions and old rate-limit counters and retries pending notifications in batches of ten. Keep the requested schedule running for automatic retention. Production SMTP uses TLS, with STARTTLS for port 587 or direct TLS for port 465. A local SMTP capture server can be used to test both forms and password reset without sending external email.
+
+For Hostinger Email, use `SMTP_HOST=smtp.hostinger.com`, `SMTP_PORT=465` and `SMTP_SECURE=true`. Set `SMTP_USER` and `SMTP_FROM` to the verified mailbox and store its password in hPanel. [Hostinger Email settings](https://www.hostinger.com/support/1575756-how-to-get-email-account-configuration-details-for-hostinger-email/)
+
+In **Advanced → Cron Jobs**, schedule `0 * * * *` (UTC). For a Node.js cron job, use the app’s actual Home directory and domain in this command. The bearer secret is read from the application environment file and stays out of the cron command and its output. [Hostinger Node.js cron jobs](https://www.hostinger.com/support/how-to-run-cron-jobs-for-node-js-websites-at-hostinger/)
+
+```sh
+/opt/alt/alt-nodejs24/root/bin/node --env-file=/home/USER/domains/DOMAIN/hbuilds/config/.env /home/USER/domains/DOMAIN/hbuilds/current/nodejs/scripts/contact-maintenance-cron.mjs
+```
 
 ## Environment variables
 

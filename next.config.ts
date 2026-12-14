@@ -7,6 +7,9 @@ const storage = process.env.S3_PUBLIC_URL ? new URL(process.env.S3_PUBLIC_URL) :
 
 const config: NextConfig = {
   poweredByHeader: false,
+  outputFileTracingIncludes: {
+    '/api/contact-maintenance': ['./scripts/contact-maintenance-cron.mjs'],
+  },
   images: {
     remotePatterns: storage ? [{
       protocol: 'https',

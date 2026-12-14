@@ -11,7 +11,8 @@ import { smtpConfigured } from './smtp'
 const phone = z.string().trim().max(30).refine(value =>
   !value || (/^\+?[\d\s().-]+$/.test(value) && /^\d{7,15}$/.test(value.replace(/\D/g, ''))),
 )
-const address = z.union([z.literal(''), z.email().max(254)])
+const emailAddress = z.email().max(254)
+const address = z.union([z.literal(''), emailAddress])
 const common = {
   email: z.string().trim().pipe(address).default(''),
   phone: phone.default(''),
@@ -66,12 +67,15 @@ export async function notifyContact(payload: Payload, id: number, recipient?: st
   if (!smtpConfigured || !to) return
   await payload.db.drizzle.transaction(async tx => {
     const pending = await tx.execute(sql`
-      select id from contact_submissions where id = ${id} and notification = 'pending'
+      select email from contact_submissions where id = ${id} and notification = 'pending'
       for update skip locked
     `)
-    if (!pending.rows.length) return
+    const submission = pending.rows[0]
+    if (!submission) return
+    const replyTo = emailAddress.safeParse(submission.email)
     await payload.sendEmail({
       to,
+      replyTo: replyTo.success ? replyTo.data : undefined,
       subject: 'Goliat Advice • nowe zgłoszenie',
       text: `Nowe zgłoszenie zapisano w panelu.\n\n${siteOrigin()}/admin/collections/contact-submissions/${id}`,
       messageId: `<goliat-contact-${id}@${new URL(siteOrigin()).hostname}>`,
