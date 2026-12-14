@@ -10,6 +10,7 @@ import { ContactSubmissions, Media, Users } from './collections/system'
 import { Advantages, Careers, Fleet, HeroSlides, Partners, Services, Team, Testimonials } from './collections/website'
 import { Company, ContactSettings, Footer, Header, Homepage, SEOSettings } from './globals/website'
 import { defaultLocale, languageNames, locales } from './i18n/locales'
+import { databaseConnection } from './lib/database-connection'
 import { siteOrigin } from './lib/environment'
 import { smtpAdapter } from './lib/smtp'
 
@@ -44,7 +45,7 @@ export default buildConfig({
     components: { graphics: { Logo: '@/components/layout/AdminBrand#Logo', Icon: '@/components/layout/AdminBrand#Icon' } },
   },
   db: postgresAdapter({
-    pool: { connectionString: process.env.DATABASE_URL, max: 5, idleTimeoutMillis: 10_000 },
+    pool: { ...databaseConnection(process.env.DATABASE_URL), max: 5, idleTimeoutMillis: 10_000 },
     push: false,
     migrationDir: inSource('./migrations'),
   }),

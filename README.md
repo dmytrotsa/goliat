@@ -13,7 +13,7 @@ cp .env.example .env.local
 openssl rand -hex 32
 ```
 
-Set `DATABASE_URL` and paste the random value into `PAYLOAD_SECRET` locally. Set `SITE_URL` to the exact browser origin, such as `http://localhost:3000`. Use a database dedicated to this app. For Supabase, use the direct connection when reachable or the session pooler on port 5432. Retain the provider’s SSL options and use the database owner or an equivalent migration role during migrations.
+Set `DATABASE_URL` and paste the random value into `PAYLOAD_SECRET` locally. Set `SITE_URL` to the exact browser origin, such as `http://localhost:3000`. Use a database dedicated to this app. For Supabase, use the session pooler on port 5432 or the direct connection when reachable. Percent-encode the database password and use the database owner or an equivalent migration role during migrations. Keep the Supabase Data API disabled for this dedicated project. [Supabase database connections](https://supabase.com/docs/guides/database/connecting-to-postgres)
 
 ```sh
 npm run migrate
@@ -23,7 +23,7 @@ npm run dev
 
 Open [the Polish homepage](http://localhost:3000/pl) and [the administration panel](http://localhost:3000/admin). A fresh database exposes Payload’s first-user screen. Before making a deployment reachable, create the first administrator over a trusted connection or run `npm run admin:create` with `GOLIAT_ADMIN_EMAIL` and `GOLIAT_ADMIN_PASSWORD` injected from a secret manager or your shell. The command accepts a password of at least 14 characters and stops if a user exists. Keep bootstrap credentials out of tracked files and shell history.
 
-For local media uploads, set `ALLOW_LOCAL_MEDIA=true`. These files go in the ignored `.media/` directory. Hosted environments should use S3-compatible storage.
+Use the Supabase Storage settings below to test real media uploads locally. For local-only uploads, set `ALLOW_LOCAL_MEDIA=true` and leave S3 unconfigured. These files go in the ignored `.media/` directory.
 
 ## Publishing and translating
 
@@ -47,7 +47,7 @@ Set the retention period under **Odbiorca i przechowywanie**. An administrator c
 
 | Variable | Purpose |
 | --- | --- |
-| `DATABASE_URL` | PostgreSQL connection string with the provider’s TLS parameters |
+| `DATABASE_URL` | PostgreSQL connection string. The application supplies the trust anchor and verifies the hostname for Supabase. |
 | `PAYLOAD_SECRET` | Random CMS signing secret used for a single environment |
 | `SITE_URL` | Exact public origin used for metadata, preview, same-origin form validation and CMS authentication |
 | `SITE_INDEXABLE` | Set to `true` for the approved production site. Defaults to blocked indexing |
@@ -57,12 +57,18 @@ Set the retention period under **Odbiorca i przechowywanie**. An administrator c
 | `CONTACT_IP_HEADER` | Trusted ingress header containing a single client IP |
 | `CRON_SECRET` | Separate random token for scheduled contact maintenance |
 | `S3_BUCKET`, `S3_REGION`, `S3_ENDPOINT` | Media bucket, region and S3-compatible endpoint |
-| `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | Bucket-scoped credentials |
+| `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | Server-side Supabase Storage S3 key pair with access to the project’s buckets |
 | `S3_PUBLIC_URL` | Optional HTTPS bucket delivery URL or custom domain |
 | `S3_FORCE_PATH_STYLE` | S3 path-style addressing, enabled by default |
 | `ALLOW_LOCAL_MEDIA` | Enables temporary local media storage when explicit, for development |
 
-With Cloudflare R2, use the account S3 API endpoint, region `auto`, and a bucket-scoped token. With no `S3_PUBLIC_URL`, Payload serves bucket files through its media endpoint. An HTTPS delivery domain is optional and is allowlisted for Next’s optimizer at build time. The adapter uses the same database schema in either mode, and existing published web assets ship once in `public/assets/`. The Media entries for those files reference the bundled originals. Replacing a media item with an uploaded file uses the configured storage provider.
+### Supabase Storage
+
+Create a private `goliat-media` bucket and enable S3 protocol in **Storage → Configuration → S3**. Copy the dashboard’s region and direct S3 endpoint (`https://<project-ref>.storage.supabase.co/storage/v1/s3`). Generate an S3 key pair for the server and store it in hPanel or the ignored local environment file. Set `S3_FORCE_PATH_STYLE=true`, `ALLOW_LOCAL_MEDIA=false`, and leave `S3_PUBLIC_URL` empty so Payload serves the files through its media route. Existing published assets ship once in `public/assets/`. New uploads and replacements use Supabase Storage. [Supabase S3 authentication](https://supabase.com/docs/guides/storage/s3/authentication)
+
+### Supabase TLS on Hostinger
+
+Use `postgresql://postgres.<project-ref>:<encoded-password>@<session-pooler-host>:5432/postgres?sslmode=verify-full` for `DATABASE_URL`. The public Supabase root certificate is embedded in the server bundle, so builds and restarts use the same trust anchor without a deployment-specific file path. Use the URL above in hPanel with no `sslrootcert` path. When Supabase rotates its root, replace the bundled public certificate with the dashboard download, verify its fingerprint, and redeploy. [Supabase TLS setup](https://supabase.com/docs/guides/platform/ssl-enforcement)
 
 ## Build and hosting
 
@@ -73,7 +79,7 @@ npm run build
 npm start
 ```
 
-**Hostinger.** Select the Node.js web-app hosting product and the 24.x runtime. Check that the selected patch meets the package’s minimum requirement. Select Next.js, the repository root, `npm run build` as the build command, and `npm start` where a start command is available. The build script uses Webpack for compatibility with Hostinger’s Next.js 16 build environment. Set runtime environment variables in hPanel and provision external PostgreSQL, S3 media, and SMTP. Run migrations, the first seed, and first-user creation from a trusted local shell or deployment job pointing at the production database before the indexable build. Schedule contact maintenance with an authenticated request to `/api/contact-maintenance` through Hostinger Cron Jobs or an external scheduler. Standard Next.js runtime output is used. [Hostinger Next.js build requirements](https://www.hostinger.com/support/how-to-fix-next-js-16-turbopack-build-errors-on-hostinger/)
+**Hostinger.** Select the Node.js web app, Node.js 24.x (minimum 24.22.3), the Next.js preset, npm, and the repository root. Set `npm run build` as the build command, `.next` as the output directory if requested, and `npm start` where a start command is available. The build script uses Webpack for Hostinger’s Next.js 16 build environment. Configure Supabase PostgreSQL, Supabase Storage, and SMTP in hPanel. Set `SITE_URL` to the canonical HTTPS origin and redirect alternate hostnames to it. Run migrations, the first seed, and first-user creation from a trusted local shell or deployment job before the indexable build. Schedule hourly contact maintenance with an authenticated request to `/api/contact-maintenance` through Hostinger Cron Jobs or an external scheduler. Enable `SITE_INDEXABLE` and redeploy after verifying the site and both contact forms. [Hostinger Next.js build requirements](https://www.hostinger.com/support/how-to-fix-next-js-16-turbopack-build-errors-on-hostinger/)
 
 **Vercel.** Import the same project with the Next.js preset and Node.js 24.x. Set a separate PostgreSQL database and media bucket for previews. Set `SITE_URL` per environment to the actual origin used for validation. A stable preview alias makes this easier to maintain. Keep preview indexing disabled. Run migrations and the initial seed before smoke testing the hostname. Schedule authenticated contact maintenance using Vercel Cron or another scheduler supported by the hosting plan. See [Hostinger Node.js deployment](https://www.hostinger.com/support/how-to-deploy-a-nodejs-website-in-hostinger/) and [Hostinger runtime selection](https://www.hostinger.com/support/how-to-select-the-node-js-version-for-your-application/).
 
