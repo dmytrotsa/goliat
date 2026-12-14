@@ -1,0 +1,11 @@
+{
+  "Site": {
+    "skip": "Skip to content", "home": "Home", "menu": "Main navigation", "openMenu": "Open menu", "closeMenu": "Close menu",
+    "language": "Change language", "social": "Social media", "footer": "Site footer", "footerNav": "Footer navigation",
+    "carousel": "Carousel", "slide": "Slide", "slideNumber": "{current} of {total}", "pause": "Pause animation", "play": "Resume animation", "partners": "Partner logos",
+    "email": "Email", "phone": "Phone", "address": "Office", "privacy": "Privacy policy", "close": "Close dialog",
+    "optional": "(optional)", "or": "or", "send": "Send message", "sending": "Sending…", "success": "Thank you. We received your enquiry.",
+    "invalid": "Check your details and confirm your consent before sending.", "rate": "Too many attempts. Please try again later.", "failed": "We couldn’t send your enquiry. Please try again later.",
+    "unavailable": "The form is currently unavailable.", "preview": "Draft preview", "exitPreview": "Exit preview", "website": "Back to the website"
+  }
+}
